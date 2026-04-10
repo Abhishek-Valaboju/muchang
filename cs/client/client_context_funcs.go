@@ -1153,3 +1153,76 @@ func (client *Client) UpgradeClusterWithContext(ctx context.Context, ClusterId *
 	err = dara.Convert(respBody, &result)
 	return result, err
 }
+
+// UpgradeClusterNodepoolWithContext upgrades the OS image node pool by replacing their system disks.
+//
+// This is a two-phase operation: ACK drains each node, replaces its disk, and
+// reinitializes it using the current node pool configuration. The call returns
+// immediately with a task_id — poll DescribeTaskInfo to track progress.
+//
+// Reference: POST /clusters/{ClusterId}/nodepools/{NodepoolId}/upgrade
+func (client *Client) UpgradeClusterNodepoolWithContext(
+	ctx context.Context,
+	clusterId *string,
+	nodepoolId *string,
+	request *UpgradeClusterNodepoolRequest,
+	headers map[string]*string,
+	runtime *dara.RuntimeOptions,
+) (result *UpgradeClusterNodepoolResponse, err error) {
+	err = request.Validate()
+	if err != nil {
+		return result, err
+	}
+
+	body := map[string]interface{}{}
+	if !dara.IsNil(request.ImageId) {
+		body["image_id"] = request.ImageId
+	}
+	// if !dara.IsNil(request.UseReplace) {
+	// 	body["use_replace"] = request.UseReplace
+	// }
+	if !dara.IsNil(request.RollingPolicy) {
+		body["rolling_policy"] = request.RollingPolicy
+	}
+	if !dara.IsNil(request.NodeNames) && len(request.NodeNames) > 0 {
+		body["node_names"] = request.NodeNames
+	}
+	if !dara.IsNil(request.KubernetesVersion) {
+		body["kubernetes_version"] = request.KubernetesVersion
+	}
+	if !dara.IsNil(request.RuntimeVersion) {
+		body["runtime_version"] = request.RuntimeVersion
+	}
+	if !dara.IsNil(request.RuntimeType) {
+		body["runtime_type"] = request.RuntimeType
+	}
+
+	req := &openapiutil.OpenApiRequest{
+		Headers: headers,
+		Body:    openapiutil.ParseToMap(body),
+	}
+	params := &openapiutil.Params{
+		Action:   dara.String("UpgradeClusterNodepool"),
+		Version:  dara.String("2015-12-15"),
+		Protocol: dara.String("HTTPS"),
+		Pathname: dara.String(
+			"/clusters/" + dara.PercentEncode(dara.StringValue(clusterId)) +
+				"/nodepools/" + dara.PercentEncode(dara.StringValue(nodepoolId)) +
+				"/upgrade",
+		),
+		Method:      dara.String("POST"),
+		AuthType:    dara.String("AK"),
+		Style:       dara.String("ROA"),
+		ReqBodyType: dara.String("json"),
+		BodyType:    dara.String("json"),
+	}
+
+	result = &UpgradeClusterNodepoolResponse{}
+	respBody, err := client.CallApiWithCtx(ctx, params, req, runtime)
+	if err != nil {
+		return result, err
+	}
+
+	err = dara.Convert(respBody, &result)
+	return result, err
+}
