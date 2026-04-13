@@ -1154,13 +1154,23 @@ func (client *Client) UpgradeClusterWithContext(ctx context.Context, ClusterId *
 	return result, err
 }
 
-// UpgradeClusterNodepoolWithContext upgrades the OS image node pool by replacing their system disks.
+// UpgradeClusterNodepoolWithContext upgrades a node pool.
 //
-// This is a two-phase operation: ACK drains each node, replaces its disk, and
-// reinitializes it using the current node pool configuration. The call returns
-// immediately with a task_id — poll DescribeTaskInfo to track progress.
+// # Description
 //
-// Reference: POST /clusters/{ClusterId}/nodepools/{NodepoolId}/upgrade
+// This operation upgrades the node pool by updating configurations such as OS image,
+//
+// After successfully calling this API, a `task_id` is returned. You can query and manage
+// the upgrade task by calling the following task APIs:
+//
+//   - Call DescribeTaskInfo to query task details
+//   - Call PauseTask to pause a running task
+//   - Call ResumeTask to resume a paused task
+//   - Call CancelTask to cancel a running task
+//
+//   - Nodes are drained during the upgrade process, and pods are migrated to other nodes.
+//   - Nodes may temporarily enter Unschedulable or NotReady states.
+//   - The upgrade is performed in a rolling manner based on the specified policy.
 func (client *Client) UpgradeClusterNodepoolWithContext(
 	ctx context.Context,
 	clusterId *string,
@@ -1178,9 +1188,6 @@ func (client *Client) UpgradeClusterNodepoolWithContext(
 	if !dara.IsNil(request.ImageId) {
 		body["image_id"] = request.ImageId
 	}
-	// if !dara.IsNil(request.UseReplace) {
-	// 	body["use_replace"] = request.UseReplace
-	// }
 	if !dara.IsNil(request.RollingPolicy) {
 		body["rolling_policy"] = request.RollingPolicy
 	}
